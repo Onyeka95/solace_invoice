@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { rememberNumber } from "@/lib/numbering";
+import { hasSignedUp, track } from "@/lib/tracking";
+import { EmailForm } from "./EmailForm";
 import type { Business, DocData, DocumentType } from "@/lib/types";
 
 const primary = "w-full rounded-md bg-[#195682] py-3 font-semibold text-white disabled:opacity-50";
@@ -9,6 +11,7 @@ export function DownloadButton({ type, business, data }: { type: DocumentType; b
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [made, setMade] = useState<{ key: string; file: File }>();
+  const [signedUp, setSignedUp] = useState(hasSignedUp);
   const key = JSON.stringify([type, business, data]);
   // A PDF made before the latest edit is out of date
   const file = made?.key === key ? made.file : undefined;
@@ -44,6 +47,7 @@ export function DownloadButton({ type, business, data }: { type: DocumentType; b
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
     rememberNumber(type, data.number);
+    track(type, data.number, "download");
   }
 
   async function share(f: File) {
@@ -51,6 +55,7 @@ export function DownloadButton({ type, business, data }: { type: DocumentType; b
     try {
       await navigator.share({ files: [f], title: f.name });
       rememberNumber(type, data.number);
+      track(type, data.number, "share");
     } catch (e) {
       if (e instanceof Error && e.name !== "AbortError") setError("Sharing did not work. Download the PDF, then attach it.");
     }
@@ -63,10 +68,11 @@ export function DownloadButton({ type, business, data }: { type: DocumentType; b
           {busy ? "Creating PDF…" : "Create PDF"}
         </button>
       )}
-      {file && navigator.canShare?.({ files: [file] }) && (
+      {file && !signedUp && <EmailForm onDone={() => setSignedUp(true)} />}
+      {file && signedUp && navigator.canShare?.({ files: [file] }) && (
         <button type="button" className={primary} onClick={() => share(file)}>Share PDF</button>
       )}
-      {file && <button type="button" className={primary} onClick={() => download(file)}>Download PDF</button>}
+      {file && signedUp && <button type="button" className={primary} onClick={() => download(file)}>Download PDF</button>}
       {!complete && <p className="text-sm text-slate-600">Add your business name, the client name and at least one item. A receipt also needs the amount received.</p>}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     </div>

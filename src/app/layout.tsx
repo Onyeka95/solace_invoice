@@ -19,6 +19,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Link href="/">Solace Invoice</Link>
         </header>
         <main>{children}</main>
+        <footer className="p-4 text-center text-sm">
+          <Link href="/privacy" className="text-[#195682] underline">Privacy notice</Link>
+        </footer>
       </body>
     </html>
   );
